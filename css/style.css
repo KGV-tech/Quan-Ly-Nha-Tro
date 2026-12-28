@@ -1966,6 +1966,11 @@ body:not(.authenticated) :is(#voice-open,#voice-panel) { display:none }
 #voice-panel #voice-mic,#voice-form button { color:white; background:#0f766e; flex:auto }
 #voice-panel #voice-mic.listening { background:#b91c1c }
 #voice-status,#voice-examples { margin:8px 0; overflow-wrap:anywhere }
+#voice-search { width:100%; padding:9px; font-size:16px; margin:8px 0; border:1px solid #cbd5e1; border-radius:8px }
+#voice-groups summary { padding:10px 0; cursor:pointer; color:#0f766e; font-weight:600 }
+#voice-panel .voice-bar { flex-wrap:wrap }
+#voice-log-text { display:block; width:100%; font:inherit; margin:8px 0; padding:6px }
+#voice-groups button { width:100%; text-align:left; margin-bottom:4px; background:#f0fdfa }
 body:has(#voice-panel:not([hidden])) #room-fees-modal:not(.inline-room-fees) .modal-content { max-height:calc(100dvh - 210px); margin:0; padding:0 }
 body:has(#voice-panel:not([hidden])) #room-fees-modal:not(.inline-room-fees)[style*="display: block"] { align-items:flex-start }
 @media(max-width:768px) {

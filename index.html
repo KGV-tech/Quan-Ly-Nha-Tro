@@ -1758,6 +1758,7 @@
         <div class="voice-bar">
             <button type="button" id="voice-mic">🎙️ Nói tiếp</button>
             <button type="button" id="voice-help">Lệnh mẫu</button>
+            <button type="button" id="voice-history">Lệnh lỗi</button>
             <button type="button" id="voice-close">Đóng</button>
         </div>
         <div id="voice-status" role="status"></div>
@@ -1766,16 +1767,17 @@
             <input id="voice-text" aria-label="Câu lệnh" placeholder="Nhập hoặc đọc lệnh bằng bàn phím">
             <button>Gửi</button>
         </form>
+        <div id="voice-log" hidden>
+            <strong>Lệnh chưa hiểu hoặc chưa thực hiện</strong>
+            <p>100 lệnh gần nhất trên thiết bị này. Kiểm tra tên và số tiền trước khi chia sẻ.</p>
+            <textarea readonly rows="6" aria-label="Lịch sử lệnh lỗi" id="voice-log-text"></textarea>
+            <button type="button" id="voice-copy">Sao chép để phân tích</button>
+            <button type="button" id="voice-clear">Xóa lịch sử</button>
+        </div>
         <div id="voice-examples" hidden>
-            Mỗi lần nói một câu. Ví dụ<br>
-            Mở tab Người thuê · Về trang chủ · Mở danh sách phòng<br>
-            Tạo phiếu thu mới cho Quốc<br>Copy phiếu gần nhất cho Quốc<br>
-            Từ ngày 10/01/2027 đến ngày 09/02/2027<br>
-            Chỉ số điện mới 12568 · Đơn giá điện 4000<br>
-            Tiền nước 70 nghìn · Tiền phòng 3 triệu rưỡi<br>
-            Tiền rác 25 nghìn · Internet miễn phí<br>
-            Lưu ý tiền phòng giảm giá tháng này<br>Lưu ý chung cảm ơn bạn<br>
-            Đọc tổng tiền · Lưu phiếu · Xem phiếu · Xuất PNG
+            Nói từng câu hoặc chạm để điền mẫu, sửa rồi bấm Gửi. Thay Quốc bằng tên người thuê.
+            <input type="search" id="voice-search" aria-label="Tìm lệnh" placeholder="Tìm lệnh, ví dụ tiền nước">
+            <div id="voice-groups"></div>
         </div>
     </aside>
     <script src="js/voice.js"></script>
