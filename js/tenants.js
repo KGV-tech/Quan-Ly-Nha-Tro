@@ -2226,57 +2226,39 @@ function openTimeGroupCopyModal(timeKey, expenses, tenantId) {
         clearMoney('room-fees-internet');
         clearMoney('room-fees-deposit');
 
-        // Điền thời gian giống phiếu cũ để người dùng có thể chỉnh sửa nếu muốn
-        const fromEl = document.getElementById('room-fees-from-date');
-        const toEl = document.getElementById('room-fees-to-date');
-        if (fromEl) fromEl.value = fromDate;
-        if (toEl) toEl.value = toDate;
-        
-        // Điền dữ liệu từ các expense hiện có
+        // Chuyển từng ngày sang tháng sau, giới hạn ở ngày cuối tháng đích.
+        function nextMonth(value) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+            const [year, month, day] = value.split('-').map(Number);
+            const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+            return new Date(Date.UTC(year, month, Math.min(day, lastDay))).toISOString().slice(0, 10);
+        }
+        document.getElementById('room-fees-from-date').value = nextMonth(fromDate);
+        document.getElementById('room-fees-to-date').value = nextMonth(toDate);
+
         expenses.forEach(expense => {
             switch(expense.category) {
                 case 'electricity':
-                    if (expense.method === 'consumption' && expense.oldIndex !== undefined) {
-                        document.querySelector('input[name="electricity-method"][value="consumption"]').checked = true;
-                        document.querySelector('input[name="electricity-method"][value="consumption"]').dispatchEvent(new Event('change'));
-                        document.getElementById('room-fees-electricity-old-index').value = expense.oldIndex;
-                        document.getElementById('room-fees-electricity-new-index').value = expense.newIndex;
-                        document.getElementById('room-fees-electricity-unit-price').value = expense.unitPrice;
-                    } else if (expense.method === 'direct') {
-                        document.querySelector('input[name="electricity-method"][value="direct"]').checked = true;
-                        document.querySelector('input[name="electricity-method"][value="direct"]').dispatchEvent(new Event('change'));
-                        const directInput = document.getElementById('room-fees-electricity-direct-amount');
+                case 'water': {
+                    const type = expense.category;
+                    const metered = expense.method === 'consumption' ||
+                        (!expense.method && expense.newIndex != null);
+                    const method = metered ? 'consumption' : 'direct';
+                    const radio = document.querySelector(`input[name="${type}-method"][value="${method}"]`);
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change'));
+                    const prefix = 'room-fees-' + type;
+                    if (metered) {
+                        document.getElementById(prefix + '-old-index').value = expense.newIndex ?? '';
+                        document.getElementById(prefix + '-new-index').value = '';
+                        document.getElementById(prefix + '-unit-price').value = expense.unitPrice ?? '';
+                    } else {
+                        const directInput = document.getElementById(prefix + '-direct-amount');
                         directInput.value = formatCurrency(expense.amount).replace(/\s₫$/, '');
                         directInput.setAttribute('data-value', expense.amount);
-                    } else if (!expense.method && expense.oldIndex !== undefined) {
-                        document.querySelector('input[name="electricity-method"][value="consumption"]').checked = true;
-                        document.querySelector('input[name="electricity-method"][value="consumption"]').dispatchEvent(new Event('change'));
-                        document.getElementById('room-fees-electricity-old-index').value = expense.oldIndex;
-                        document.getElementById('room-fees-electricity-new-index').value = expense.newIndex;
-                        document.getElementById('room-fees-electricity-unit-price').value = expense.unitPrice;
                     }
                     break;
-                case 'water':
-                    if (expense.method === 'consumption' && expense.oldIndex !== undefined) {
-                        document.querySelector('input[name="water-method"][value="consumption"]').checked = true;
-                        document.querySelector('input[name="water-method"][value="consumption"]').dispatchEvent(new Event('change'));
-                        document.getElementById('room-fees-water-old-index').value = expense.oldIndex;
-                        document.getElementById('room-fees-water-new-index').value = expense.newIndex;
-                        document.getElementById('room-fees-water-unit-price').value = expense.unitPrice;
-                    } else if (expense.method === 'direct') {
-                        document.querySelector('input[name="water-method"][value="direct"]').checked = true;
-                        document.querySelector('input[name="water-method"][value="direct"]').dispatchEvent(new Event('change'));
-                        const directInput = document.getElementById('room-fees-water-direct-amount');
-                        directInput.value = formatCurrency(expense.amount).replace(/\s₫$/, '');
-                        directInput.setAttribute('data-value', expense.amount);
-                    } else if (!expense.method && expense.oldIndex !== undefined) {
-                        document.querySelector('input[name="water-method"][value="consumption"]').checked = true;
-                        document.querySelector('input[name="water-method"][value="consumption"]').dispatchEvent(new Event('change'));
-                        document.getElementById('room-fees-water-old-index').value = expense.oldIndex;
-                        document.getElementById('room-fees-water-new-index').value = expense.newIndex;
-                        document.getElementById('room-fees-water-unit-price').value = expense.unitPrice;
-                    }
-                    break;
+                }
                 case 'rent':
                     const roomPriceInput = document.getElementById('room-fees-room-price');
                     roomPriceInput.value = formatCurrency(expense.amount).replace(/\s₫$/, '');
