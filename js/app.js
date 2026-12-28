@@ -169,9 +169,16 @@ function setupMoveoutSection() {
 
     tenantSelect.value = '';
     declareBtn.disabled = true;
+    const selectedReceipts = document.getElementById('moveout-selected-receipts');
+    if (selectedReceipts) selectedReceipts.innerHTML = '';
 
     tenantSelect.onchange = () => {
         declareBtn.disabled = !tenantSelect.value;
+        if (tenantSelect.value) {
+            renderMoveoutExpensesList(tenantSelect.value, 'moveout-selected-receipts');
+        } else if (selectedReceipts) {
+            selectedReceipts.innerHTML = '';
+        }
     };
 
     declareBtn.onclick = () => {

@@ -1015,6 +1015,7 @@ function saveRoomFees() {
         // Render and complete
         renderExpensesList(tenantId);
         renderMoveoutExpensesList(tenantId);
+        if (isMoveoutReceipt) renderMoveoutExpensesList(tenantId, 'moveout-selected-receipts');
         document.getElementById('room-fees-modal').style.display = 'none';
         // Xóa metadata copy source sau khi lưu
         const modalElAfter = document.getElementById('room-fees-modal');
@@ -1746,8 +1747,8 @@ function viewRoomFeeReceipt(timeKey, expenses, tenantId) {
     document.body.appendChild(modal);
 }
 
-function renderMoveoutExpensesList(tenantId) {
-    const container = document.getElementById('moveout-expenses-list');
+function renderMoveoutExpensesList(tenantId, containerId = 'moveout-expenses-list') {
+    const container = document.getElementById(containerId);
     if (!container) return;
     const groups = {};
     getExpensesForTenant(tenantId).filter(isMoveoutRoomFeeExpense).forEach(expense => {
@@ -1785,6 +1786,11 @@ function renderMoveoutExpensesList(tenantId) {
 function editMoveoutReceipt(timeKey, expenses, tenantId) {
     // The editor belongs to the selected receipt; open it directly in the Trả phòng workflow.
     if (typeof window.showSection === 'function') window.showSection('moveout');
+    const tenantSelect = document.getElementById('moveout-tenant-select');
+    if (tenantSelect && Array.from(tenantSelect.options).some(option => option.value === tenantId)) {
+        tenantSelect.value = tenantId;
+        tenantSelect.dispatchEvent(new Event('change'));
+    }
     const emptyMessage = document.getElementById('moveout-empty-message');
     if (emptyMessage) emptyMessage.style.display = 'none';
     activateInlineRoomFeesMode();
