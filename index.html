@@ -53,6 +53,7 @@
         <main>
             <!-- Dashboard Trang chủ -->
             <section id="home-section" class="section active">
+                <button type="button" id="voice-open" class="btn-primary">🎙️ Ra lệnh bằng giọng nói</button>
                 <div class="section-header">
                     <h2>🏠 Dashboard Quản lý</h2>
                     <button id="add-house-btn" class="btn-primary">
@@ -1753,6 +1754,28 @@
     <script src="js/ocr.js"></script>
     <script src="js/back-buttons.js"></script>
     <script src="js/app.js"></script>
-    <script src="mobile-optimization.js"></script>
+    <aside id="voice-panel" hidden aria-label="Ra lệnh bằng giọng nói">
+        <div class="voice-bar">
+            <button type="button" id="voice-mic">🎙️ Nói tiếp</button>
+            <button type="button" id="voice-help">Lệnh mẫu</button>
+            <button type="button" id="voice-close">Đóng</button>
+        </div>
+        <div id="voice-status" role="status"></div>
+        <form id="voice-form">
+            <input id="voice-text" aria-label="Câu lệnh" placeholder="Nhập hoặc đọc lệnh bằng bàn phím">
+            <button>Gửi</button>
+        </form>
+        <div id="voice-examples" hidden>
+            Mỗi lần nói một câu. Ví dụ<br>
+            Tạo phiếu thu mới cho Quốc<br>Copy phiếu gần nhất cho Quốc<br>
+            Từ ngày 10/01/2027 đến ngày 09/02/2027<br>
+            Chỉ số điện mới 12568 · Đơn giá điện 4000<br>
+            Tiền nước 70 nghìn · Tiền phòng 3 triệu rưỡi<br>
+            Tiền rác 25 nghìn · Internet miễn phí<br>
+            Lưu ý tiền phòng giảm giá tháng này<br>Lưu ý chung cảm ơn bạn<br>
+            Đọc tổng tiền · Lưu phiếu · Xem phiếu · Xuất PNG
+        </div>
+    </aside>
+    <script src="js/voice.js"></script>
 </body>
 </html> 
