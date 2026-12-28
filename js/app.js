@@ -1092,7 +1092,7 @@ function displaySimpleReceipt(data) {
     const agencyTotalRow = receiptHtml.getElementById('simple-agency-total-row');
     const agencyTotalAmount = receiptHtml.getElementById('simple-agency-total-amount');
     if (agencyTotalRow && agencyTotalAmount) {
-        if (data.agencyTotal > 0 || (isMoveout && roomAmount > 0)) {
+        if (isMoveout || data.agencyTotal > 0) {
             agencyTotalRow.style.display = 'flex';
             
             if (isMoveout) {
@@ -1116,7 +1116,7 @@ function displaySimpleReceipt(data) {
     }
 
     const simpleTotalRow = receiptHtml.querySelector('.simple-total');
-    if (isMoveout && refundTotal > 0) {
+    if (isMoveout) {
         const refundSection = document.createElement('div');
         refundSection.style.marginTop = '15px';
         refundSection.innerHTML = `
