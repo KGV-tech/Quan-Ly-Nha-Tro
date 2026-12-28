@@ -8,6 +8,14 @@
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
         .replace(/đ/g,'d').replace(/[.!?]+$/,'').trim().replace(/\s+/g,' ');
     let recognition, selected, savedKey, choices = [];
+    let listening = false, restart, pending, emptySessions = 0;
+    const auto = el('voice-auto');
+    const tabs = new Map([
+        ['trang chu','home'], ['nguoi thue','tenants'], ['danh sach nguoi thue','tenants'],
+        ['nguoi thue phong','tenants'], ['danh sach phong','rooms'], ['phong','rooms'],
+        ['tra phong','moveout'], ['xuat phieu thu','print-receipt'], ['in phieu thu','print-receipt'],
+        ['xuat file','export'], ['xuat excel','export']
+    ]);
 
     function number(raw) {
         const s = raw.replace(/ dong$| vnd$| ?₫$/,'').trim().replace(/ngan/g,'nghin');
@@ -93,7 +101,20 @@
         raw = raw.trim().replace(/\s+/g,' ');
         const s = norm(raw);
         el('voice-examples').hidden = true;
-        if (/^(dung nghe|ket thuc)$/.test(s)) return close();
+        if (/^(dung nghe|tam dung|ket thuc)$/.test(s)) return close();
+        const destination = s.replace(/^(?:hay )?(?:mo|ve|vao|den|chuyen sang|chuyen den|quay ve) (?:lai )?/, '')
+            .replace(/^(tab|tap|the|muc|giao dien|trang(?! chu)) /,'');
+        const tab = tabs.get(destination);
+        if (tab) {
+            if (editing() || document.querySelector('.quick-receipt-modal') ||
+                [...document.querySelectorAll('.modal')].some(m => m.getClientRects().length))
+                return report('Hãy đóng biểu mẫu đang mở trước khi chuyển tab.');
+            const link = el('nav-' + tab);
+            link.click();
+            window.scrollTo(0,0);
+            report('Đã mở ' + link.textContent.trim());
+            return;
+        }
         if (/^xuat (png|p n g|anh)$/.test(s)) {
             const btn = document.querySelector('#quick-receipt-modal .quick-export-btn') || el('export-png-preview-btn');
             if (btn?.getClientRects().length) { btn.click(); return report('Đang xuất ảnh phiếu đang xem.'); }
@@ -183,6 +204,9 @@
         report('Đang xem phiếu. Nói “Xuất PNG” để tải ảnh.');
     }
     function stop() {
+        listening = false;
+        clearTimeout(restart);
+        clearTimeout(pending);
         const active = recognition;
         recognition = null;
         active?.abort();
@@ -199,36 +223,61 @@
     }
     function listen() {
         if (!signedIn()) return;
-        if (recognition) { stop(); return report('Đã dừng nghe.'); }
+        if (listening) { stop(); return report('Đã dừng nghe.'); }
         el('voice-examples').hidden = true;
-        if (!Speech) return report('Dùng micro trên bàn phím để đọc vào ô bên dưới rồi bấm Gửi.');
+        if (!Speech) {
+            auto.checked = true;
+            input.focus();
+            return report('Dùng micro bàn phím. Lệnh sẽ tự chạy sau 2 giây ngừng nhập.');
+        }
+        listening = true;
+        clearTimeout(pending);
+        input.blur();
+        emptySessions = 0;
+        input.value = '';
+        window.speechSynthesis?.cancel();
+        report('Đang nghe liên tục. Thử nói “Mở tab Người thuê”.');
+        startSession();
+    }
+    function startSession() {
+        if (!listening || document.hidden || panel.hidden || !signedIn()) return stop();
         try {
             const rec = recognition = new Speech();
+            let next = 0;
             rec.lang = 'vi-VN';
-            rec.continuous = false;
+            rec.continuous = true;
             rec.interimResults = false;
             rec.onresult = event => {
-                if (recognition !== rec) return;
-                stop();
-                input.value = event.results[0][0].transcript;
-                run(input.value);
+                for (let i = Math.max(next,event.resultIndex || 0); i < event.results.length; i++) {
+                    if (recognition !== rec || !event.results[i].isFinal) return;
+                    next = i + 1;
+                    emptySessions = 0;
+                    input.value = event.results[i][0].transcript.trim();
+                    run(input.value);
+                }
             };
             rec.onerror = e => {
                 if (recognition !== rec) return;
+                if (e.error === 'no-speech') return;
                 stop();
+                auto.checked = true;
                 report(e.error === 'not-allowed' ? 'Hãy cho phép dùng micro trong cài đặt trình duyệt hoặc đọc bằng bàn phím.' : 'Không nhận được giọng nói. Thử lại hoặc dùng micro bàn phím.');
             };
             rec.onend = () => {
-                if (recognition === rec) { stop(); report('Chưa nghe rõ. Bấm Nói tiếp để thử lại.'); }
+                if (recognition !== rec) return;
+                recognition = null;
+                if (!next && ++emptySessions >= 3) {
+                    stop();
+                    return report('Không nghe thấy lệnh. Bấm Nói tiếp để bật lại.');
+                }
+                restart = setTimeout(startSession, 400);
             };
-            window.speechSynthesis?.cancel();
             rec.start();
             mic.textContent = 'Dừng nghe';
             mic.classList.add('listening');
-            input.value = '';
-            report('Đang nghe… Ví dụ “Tạo phiếu thu mới cho Quốc”.');
         } catch {
             stop();
+            auto.checked = true;
             report('Không mở được micro. Hãy dùng bàn phím để nhập lệnh.');
         }
     }
@@ -240,7 +289,27 @@
     mic.onclick = listen;
     el('voice-close').onclick = close;
     el('voice-help').onclick = () => { stop(); el('voice-examples').hidden = !el('voice-examples').hidden; };
-    el('voice-form').onsubmit = e => { e.preventDefault(); stop(); input.blur(); run(input.value); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden && recognition) { stop(); report('Đã dừng nghe.'); } });
+    el('voice-form').onsubmit = e => {
+        e.preventDefault();
+        stop();
+        input.blur();
+        const raw = input.value;
+        input.value = '';
+        run(raw);
+    };
+    auto.onchange = () => clearTimeout(pending);
+    input.onfocus = () => {
+        if (listening) { stop(); input.select(); report('Đã tạm dừng micro để nhập lệnh.'); }
+    };
+    input.oninput = event => {
+        clearTimeout(pending);
+        if (!auto.checked || event.isComposing || !input.value.trim()) return;
+        pending = setTimeout(() => {
+            const raw = input.value;
+            input.value = '';
+            run(raw);
+        }, 2000);
+    };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); report('Đã dừng nghe.'); } });
     new MutationObserver(() => { if (!signedIn()) close(); }).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
