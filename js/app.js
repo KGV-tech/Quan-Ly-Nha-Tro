@@ -1165,7 +1165,7 @@ function displaySimpleReceipt(data) {
             refundNotesDiv.style.marginTop = '10px';
             refundNotesDiv.innerHTML = `
                 <div class="notes-content">
-                    <span class="notes-label" style="color: #15803d;">📝 Lưu ý các khoản đã thu:</span>
+                    <span class="notes-label" style="color: #15803d;">Lưu ý:</span>
                     <span class="notes-text" style="color: #2e7d32;">${refundNotesForSimple.replace(/\n/g, '<br>')}</span>
                 </div>
             `;
