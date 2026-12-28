@@ -230,7 +230,7 @@ nav a.active{background:linear-gradient(135deg,#4ADEDE 0%,#ef4444 100%);color:wh
 
     #room-fees-modal:not(.inline-room-fees) .modal-body {
         padding: 10px 18px 12px;
-        overflow: hidden;
+        overflow: auto;
     }
 
     #room-fees-modal:not(.inline-room-fees) .room-fees-header {
@@ -307,6 +307,24 @@ nav a.active{background:linear-gradient(135deg,#4ADEDE 0%,#ef4444 100%);color:wh
 }
 
 /* Room Fees Header */
+#room-fees-form .separate-fees { justify-content: space-between; gap: 8px; }
+#room-fees-form .separate-fees h4 label { font-size: 1rem; font-weight: 700; margin: 0; color: #047857; }
+#room-fees-form .separate-fees label[for="room-fees-garbage"] { color: #b45309; }
+#room-fees-form .separate-fees label[for="room-fees-internet"] { color: #7540bc; }
+.amount-note { display: grid; grid-template-columns: 42% minmax(0,1fr); gap: 8px; }
+#room-fees-form .amount-note > * { min-width: 0; }
+#room-fees-form .amount-note textarea, #room-fees-form .general-fee-note textarea {
+    font: inherit;
+    font-size: .88rem;
+    padding: 7px 9px;
+    border-radius: 6px;
+    resize: vertical;
+}
+#room-fees-form .general-fee-note { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+#room-fees-form .general-fee-note label { flex: none; margin: 0; }
+@media (max-width: 480px) {
+    .amount-note { grid-template-columns: minmax(0,1fr); }
+}
 .room-fees-header{display:flex;gap:15px;margin-bottom:15px;flex-wrap:wrap;flex-shrink:0}
 .tenant-info-summary{background:rgba(74,222,222,0.1);padding:12px 15px;border-radius:10px;border-left:4px solid #4ADEDE;flex:1;min-width:280px}
 .tenant-info-summary p{margin:0;color:#2d3748;font-weight:500;font-size:0.9rem}

@@ -1123,7 +1123,6 @@ function displaySimpleReceipt(data) {
             <div class="simple-section-title" style="color: #15803d; border-top-color: #15803d; padding-top: 10px; margin-bottom: 10px;">CÁC KHOẢN ĐÃ THU</div>
         `;
         
-        let refundNotesForSimple = '';
         refundExpensesList.forEach(expense => {
             const itemDiv = document.createElement('div');
             itemDiv.className = 'simple-item';
@@ -1133,10 +1132,6 @@ function displaySimpleReceipt(data) {
             `;
             refundSection.appendChild(itemDiv);
             
-            if (expense.notes) {
-                let noteText = expense.notes.replace(/^.*📝 Lưu ý: /s, '').trim();
-                if (noteText) refundNotesForSimple += (refundNotesForSimple ? '\n' : '') + noteText;
-            }
         });
         
         const refundTotalDiv = document.createElement('div');
@@ -1157,20 +1152,6 @@ function displaySimpleReceipt(data) {
         `;
         refundSection.appendChild(refundTotalDiv);
         
-        if (refundNotesForSimple) {
-            const refundNotesDiv = document.createElement('div');
-            refundNotesDiv.className = 'simple-notes';
-            refundNotesDiv.style.background = '#dcfce7';
-            refundNotesDiv.style.borderLeft = '3px solid #15803d';
-            refundNotesDiv.style.marginTop = '10px';
-            refundNotesDiv.innerHTML = `
-                <div class="notes-content">
-                    <span class="notes-label" style="color: #15803d;">Lưu ý:</span>
-                    <span class="notes-text" style="color: #2e7d32;">${refundNotesForSimple.replace(/\n/g, '<br>')}</span>
-                </div>
-            `;
-            refundSection.appendChild(refundNotesDiv);
-        }
         
         simpleTotalRow.parentNode.insertBefore(refundSection, simpleTotalRow);
     }
@@ -1465,58 +1446,39 @@ function numberToWords(num) {
 
 // Handle notes display in simple receipt
 function handleNotesDisplay(receiptHtml, data) {
-    // Điện
-    let electricityNotes = data.electricity && data.electricity.notes ? data.electricity.notes.replace(/^.*📝 Lưu ý: /s, '') : '';
-    const electricityNotesEl = receiptHtml.getElementById('simple-electricity-notes');
-    const electricityNotesTextEl = receiptHtml.getElementById('simple-electricity-notes-text');
-    if (electricityNotesEl && electricityNotesTextEl) {
-        if (electricityNotes) {
-            electricityNotesEl.style.display = 'block';
-            electricityNotesTextEl.textContent = electricityNotes;
-        } else {
-            electricityNotesEl.style.display = 'none';
+    const notes = readFeeNotes(data.monthlyExpenses);
+    const template = receiptHtml.getElementById('simple-other-notes');
+    for (const [key, anchor] of Object.entries({
+        electricity: 'electricity', water: 'water', rent: 'room', garbage: 'garbage', internet: 'internet'
+    })) {
+        if (!notes[key]) continue;
+        const block = receiptHtml.getElementById('simple-' + key + '-notes') || template.cloneNode(true);
+        block.id = 'simple-' + key + '-notes';
+        const text = block.querySelector('.notes-text');
+        text.id = block.id + '-text';
+        text.textContent = notes[key];
+        block.style.display = 'block';
+        const item = receiptHtml.getElementById('simple-' + anchor + '-item');
+        if (item.style.display === 'none' && ['room', 'garbage', 'internet'].includes(anchor)) {
+            item.style.display = 'flex';
+            receiptHtml.getElementById('simple-' + anchor + '-amount').textContent = formatCurrency(0);
+            if (anchor === 'room') receiptHtml.getElementById('simple-period').textContent = data.monthText;
         }
+        item.after(block);
     }
-
-    // Nước
-    let waterNotes = data.water && data.water.notes ? data.water.notes.replace(/^.*📝 Lưu ý: /s, '') : '';
-    const waterNotesEl = receiptHtml.getElementById('simple-water-notes');
-    const waterNotesTextEl = receiptHtml.getElementById('simple-water-notes-text');
-    if (waterNotesEl && waterNotesTextEl) {
-        if (waterNotes) {
-            waterNotesEl.style.display = 'block';
-            waterNotesTextEl.textContent = waterNotes;
-        } else {
-            waterNotesEl.style.display = 'none';
-        }
+    if (data.receiptKind === 'moveout' && notes.refund) {
+        const block = template.cloneNode(true);
+        block.removeAttribute('id');
+        const text = block.querySelector('.notes-text');
+        text.removeAttribute('id');
+        text.textContent = notes.refund;
+        block.style.cssText = 'background:#dcfce7;border-left-color:#15803d';
+        block.querySelector('.notes-label').style.color = '#15803d';
+        receiptHtml.querySelector('.simple-total').before(block);
     }
-
-    // Internet
-    let internetNotes = '';
-    if (data.other && data.other.length) {
-        const found = data.other.find(e => e.category === 'internet' && e.notes && e.notes.includes('📝 Lưu ý:'));
-        if (found) internetNotes = found.notes.replace(/^.*📝 Lưu ý: /s, '');
-    }
-    // Nếu muốn hiển thị lưu ý internet, thêm block tương tự như trên
-
-    // Rác
-    let garbageNotes = '';
-    if (data.other && data.other.length) {
-        const found = data.other.find(e => e.category === 'other' && e.notes && e.notes.includes('📝 Lưu ý:'));
-        if (found) garbageNotes = found.notes.replace(/^.*📝 Lưu ý: /s, '');
-    }
-    // Nếu muốn hiển thị lưu ý rác, thêm block tương tự như trên
-
-    // Phòng
-    let roomNotes = data.room && data.room.notes ? data.room.notes.replace(/^.*📝 Lưu ý: /s, '') : '';
-    const otherNotesEl = receiptHtml.getElementById('simple-other-notes');
-    const otherNotesTextEl = receiptHtml.getElementById('simple-other-notes-text');
-    if (otherNotesEl && otherNotesTextEl) {
-        if (roomNotes) {
-            otherNotesEl.style.display = 'block';
-            otherNotesTextEl.textContent = roomNotes;
-        } else {
-            otherNotesEl.style.display = 'none';
-        }
+    if (notes.general) {
+        template.querySelector('.notes-text').textContent = notes.general;
+        template.style.display = 'block';
+        receiptHtml.querySelector('.simple-content').appendChild(template);
     }
 }

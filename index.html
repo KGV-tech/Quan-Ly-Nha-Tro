@@ -432,7 +432,7 @@
                                 <span class="simple-amount" id="simple-internet-amount"></span>
                             </div>
 
-                            <!-- Lưu ý khoản thu khác -->
+                            <!-- Lưu ý chung -->
                             <div class="simple-notes" id="simple-other-notes" style="display: none;">
                                 <div class="notes-content">
                                     <span class="notes-label">Lưu ý:</span>
@@ -958,27 +958,26 @@
                                 </div>
                             </div>
 
-                            <!-- Cột 3: Chi phí khác -->
-                            <div class="fee-card other-fees-card">
-                                <h4>💰 Khoản thu khác</h4>
-                                <div class="fee-inputs">
-                                    <div class="form-group">
-                                        <label for="room-fees-room-price">🏠 Tiền phòng (VNĐ):</label>
-                                        <input type="text" id="room-fees-room-price" min="0" placeholder="5,000,000">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="room-fees-garbage">🗑️ Tiền rác (VNĐ):</label>
-                                        <input type="text" id="room-fees-garbage" min="0" placeholder="30,000">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="room-fees-internet">🌐 Tiền Internet (VNĐ):</label>
-                                        <input type="text" id="room-fees-internet" min="0" placeholder="200,000">
+                            <div class="fee-card separate-fees">
+                                <div class="form-group">
+                                    <h4><label for="room-fees-room-price">🏠 Tiền phòng (VNĐ)</label></h4>
+                                    <div class="amount-note">
+                                        <input type="text" id="room-fees-room-price" inputmode="numeric" placeholder="0">
+                                        <textarea id="room-fees-rent-notes" rows="1" aria-label="Lưu ý Tiền phòng" placeholder="Lưu ý (tùy chọn)"></textarea>
                                     </div>
                                 </div>
-                                <div class="fee-notes-section">
-                                    <div class="form-group">
-                                        <label for="room-fees-other-notes">📝 Lưu ý khoản thu khác:</label>
-                                        <textarea id="room-fees-other-notes" placeholder="Ghi chú về khoản thu khác (tùy chọn)"></textarea>
+                                <div class="form-group">
+                                    <h4><label for="room-fees-garbage">🗑️ Tiền rác (VNĐ)</label></h4>
+                                    <div class="amount-note">
+                                        <input type="text" id="room-fees-garbage" inputmode="numeric" placeholder="0">
+                                        <textarea id="room-fees-garbage-notes" rows="1" aria-label="Lưu ý  Tiền rác" placeholder="Lưu ý (tùy chọn)"></textarea>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <h4><label for="room-fees-internet">🌐 Tiền Internet (VNĐ)</label></h4>
+                                    <div class="amount-note">
+                                        <input type="text" id="room-fees-internet" inputmode="numeric" placeholder="0">
+                                        <textarea id="room-fees-internet-notes" rows="1" aria-label="Lưu ý Tiền Internet" placeholder="Lưu ý (tùy chọn)"></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -1005,7 +1004,10 @@
                             </div>
                         </div>
 
-                        <!-- Tổng cộng và nút hành động trên cùng một hàng -->
+                        <div class="form-group general-fee-note">
+                            <label for="room-fees-general-notes">Lưu ý:</label>
+                            <textarea id="room-fees-general-notes" rows="1" placeholder="Ghi chú chung cho phiếu (tùy chọn)"></textarea>
+                        </div>
                         <div class="total-and-actions-section">
                             <div class="total-card-compact">
                                 <h4 id="room-fees-total-title">💯 Tổng cộng</h4>

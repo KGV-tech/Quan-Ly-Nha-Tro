@@ -361,11 +361,6 @@ function openRoomFeesModal(tenantId, options) {
             const garbage = latestReceipt.items.find(i => i.category === 'other');
             const internet = latestReceipt.items.find(i => i.category === 'internet');
 
-            const electricityNotesEl = document.getElementById('room-fees-electricity-notes');
-            const waterNotesEl = document.getElementById('room-fees-water-notes');
-            const otherNotesEl = document.getElementById('room-fees-other-notes');
-
-            const stripNotePrefix = (text) => (text || '').replace(/^📝\s*Lưu ý:\s*/i, '').trim();
 
             if (electricity) {
                 const method = electricity.method === 'direct' ? 'direct' : 'consumption';
@@ -385,7 +380,6 @@ function openRoomFeesModal(tenantId, options) {
                     document.getElementById('electricity-direct-inputs').style.display = 'block';
                     setCurrencyField('room-fees-electricity-direct-amount', electricity.amount);
                 }
-                if (electricityNotesEl) electricityNotesEl.value = stripNotePrefix(electricity.notes);
             }
 
             if (water) {
@@ -406,7 +400,6 @@ function openRoomFeesModal(tenantId, options) {
                     document.getElementById('water-direct-inputs').style.display = 'block';
                     setCurrencyField('room-fees-water-direct-amount', water.amount);
                 }
-                if (waterNotesEl) waterNotesEl.value = stripNotePrefix(water.notes);
             }
 
             setCurrencyField('room-fees-room-price', rent ? rent.amount : defaults.roomPrice);
@@ -414,10 +407,7 @@ function openRoomFeesModal(tenantId, options) {
             setCurrencyField('room-fees-internet', internet ? internet.amount : defaults.internet);
             if (isMoveoutMode) setCurrencyField('room-fees-deposit', defaults.deposit);
 
-            const mergedOtherNotes = [rent?.notes, garbage?.notes, internet?.notes]
-                .map(stripNotePrefix)
-                .find(Boolean) || '';
-            if (otherNotesEl) otherNotesEl.value = mergedOtherNotes;
+            fillFeeNotes(latestReceipt.items);
         } else {
             // Không có phiếu cũ thì dùng tiền cọc từ hồ sơ người thuê
             const depositInput = document.getElementById('room-fees-deposit');
@@ -490,6 +480,33 @@ function getLatestReceiptDataForTenant(tenantId) {
     return groups[0] || null;
 }
 
+function readFeeNotes(items) {
+    const notes = { electricity: '', water: '', rent: '', garbage: '', internet: '', general: '', refund: '' };
+    const fields = new Map([['rent','rent'], ['other','garbage'], ['internet','internet'],
+        ['electricity','electricity'], ['water','water'], ['deposit','refund'], ['prepaid_unused','refund']]);
+    const common = new Set();
+    for (const item of items) {
+        const field = fields.get(item.category);
+        if (!field) continue;
+        const text = (item.notes || '').replace(/^.*?📝\s*Lưu ý:\s*/s, '').trim();
+        if (item.receiptNote?.trim()) common.add(item.receiptNote.trim());
+        // Older receipts repeated one shared note across all three charges.
+        if (item.receiptNote == null && ['rent','garbage','internet'].includes(field)) {
+            if (text) common.add(text);
+        } else if (text) {
+            notes[field] = [notes[field], text].filter(Boolean).join('\n');
+        }
+    }
+    notes.general = [...common].join('\n');
+    return notes;
+}
+
+function fillFeeNotes(items) {
+    for (const [key, value] of Object.entries(readFeeNotes(items))) {
+        document.getElementById('room-fees-' + key + '-notes').value = value;
+    }
+}
+
 function resetModalMethodSelections() {
     // Reset electricity method to consumption
     const electricityConsumptionRadio = document.querySelector('input[name="electricity-method"][value="consumption"]');
@@ -527,14 +544,7 @@ function resetModalMethodSelections() {
         waterDirectAmount.removeAttribute('data-value');
     }
     
-    // Clear notes fields
-    const electricityNotesEl = document.getElementById('room-fees-electricity-notes');
-    const waterNotesEl = document.getElementById('room-fees-water-notes');
-    const otherNotesEl = document.getElementById('room-fees-other-notes');
-    
-    if (electricityNotesEl) electricityNotesEl.value = '';
-    if (waterNotesEl) waterNotesEl.value = '';
-    if (otherNotesEl) otherNotesEl.value = '';
+    fillFeeNotes([]);
 }
 
 function calculateTotalRoomFees() {
@@ -745,7 +755,10 @@ function saveRoomFees() {
         // Get notes from textarea fields
         const electricityNotes = document.getElementById('room-fees-electricity-notes')?.value?.trim() || '';
         const waterNotes = document.getElementById('room-fees-water-notes')?.value?.trim() || '';
-        const otherNotes = document.getElementById('room-fees-other-notes')?.value?.trim() || '';
+        const rentNotes = document.getElementById('room-fees-rent-notes').value.trim();
+        const garbageNotes = document.getElementById('room-fees-garbage-notes').value.trim();
+        const internetNotes = document.getElementById('room-fees-internet-notes').value.trim();
+        const receiptNote = document.getElementById('room-fees-general-notes').value.trim();
         const refundNotes = document.getElementById('room-fees-refund-notes')?.value?.trim() || '';
     
 
@@ -761,14 +774,8 @@ function saveRoomFees() {
                 
                 // Thu thập các item hiện tại từ form giống cấu trúc meta.items
                 const currentItems = [];
-                if ((parseInt(document.getElementById('room-fees-room-price').getAttribute('data-value')) || 0) > 0 || (document.getElementById('room-fees-other-notes')?.value?.trim() || '')) {
-                    currentItems.push({ category: 'rent', amount: parseFloat(document.getElementById('room-fees-room-price').getAttribute('data-value')) || 0, method: null, oldIndex: null, newIndex: null, unitPrice: null, notes: (document.getElementById('room-fees-other-notes')?.value?.trim() ? `📝 Lưu ý: ${document.getElementById('room-fees-other-notes').value.trim()}` : '') });
-                }
-                if ((parseInt(document.getElementById('room-fees-garbage').getAttribute('data-value')) || 0) > 0 || (document.getElementById('room-fees-other-notes')?.value?.trim() || '')) {
-                    currentItems.push({ category: 'other', amount: parseFloat(document.getElementById('room-fees-garbage').getAttribute('data-value')) || 0, method: null, oldIndex: null, newIndex: null, unitPrice: null, notes: (document.getElementById('room-fees-other-notes')?.value?.trim() ? `📝 Lưu ý: ${document.getElementById('room-fees-other-notes').value.trim()}` : '') });
-                }
-                if ((parseInt(document.getElementById('room-fees-internet').getAttribute('data-value')) || 0) > 0 || (document.getElementById('room-fees-other-notes')?.value?.trim() || '')) {
-                    currentItems.push({ category: 'internet', amount: parseFloat(document.getElementById('room-fees-internet').getAttribute('data-value')) || 0, method: null, oldIndex: null, newIndex: null, unitPrice: null, notes: (document.getElementById('room-fees-other-notes')?.value?.trim() ? `📝 Lưu ý: ${document.getElementById('room-fees-other-notes').value.trim()}` : '') });
+                for (const [category, amount, note] of [['rent', roomPrice, rentNotes], ['other', garbagePrice, garbageNotes], ['internet', internetPrice, internetNotes]]) {
+                    if (amount || note) currentItems.push({ category, amount, notes: note ? '📝 Lưu ý: ' + note : '' });
                 }
                 if (isMoveoutReceipt && ((parseInt(document.getElementById('room-fees-deposit')?.getAttribute('data-value')) || 0) > 0 || (document.getElementById('room-fees-refund-notes')?.value?.trim() || ''))) {
                     currentItems.push({ category: 'deposit', amount: parseFloat(document.getElementById('room-fees-deposit').getAttribute('data-value')) || 0, method: null, oldIndex: null, newIndex: null, unitPrice: null, notes: (document.getElementById('room-fees-refund-notes')?.value?.trim() ? `📝 Lưu ý: ${document.getElementById('room-fees-refund-notes').value.trim()}` : '') });
@@ -814,7 +821,7 @@ function saveRoomFees() {
                     const bi = b[idx];
                     return ai.category === bi.category && ai.amount === bi.amount && ai.method === bi.method && ai.oldIndex === bi.oldIndex && ai.newIndex === bi.newIndex && ai.unitPrice === bi.unitPrice && ai.notes === bi.notes;
                 });
-                if (sameTenant && sameRange && sameItems) {
+                if (sameTenant && sameRange && sameItems && receiptNote === meta.receiptNote) {
                     const cont = confirm('Phiếu copy đang hoàn toàn trùng khớp với phiếu cũ (chưa chỉnh gì). Bạn có chắc muốn lưu để tạo bản trùng không?');
                     if (!cont) {
                         return;
@@ -919,7 +926,7 @@ function saveRoomFees() {
             newExpenses.push(expense);
         }
         
-        if (roomPrice > 0 || otherNotes) {
+        if (roomPrice > 0 || rentNotes || (receiptNote && !electricityAmount && !waterAmount && !garbagePrice && !internetPrice && !depositAmount && !prepaidUnusedAmount)) {
             const expense = {
                 id: generateExpenseId(),
                 tenantId: tenantId,
@@ -929,14 +936,14 @@ function saveRoomFees() {
                 toDate: toDate,
                 amount: roomPrice,
                 paidStatus: 'unpaid',
-                notes: otherNotes ? `📝 Lưu ý: ${otherNotes}` : '',
+                notes: rentNotes ? `📝 Lưu ý: ${rentNotes}` : '',
                 receiptType: isMoveoutReceipt ? 'moveout' : 'room-fees'
             };
             expenses.push(expense);
             newExpenses.push(expense);
         }
         
-        if (garbagePrice > 0 || otherNotes) {
+        if (garbagePrice > 0 || garbageNotes) {
             const expense = {
                 id: generateExpenseId(),
                 tenantId: tenantId,
@@ -946,14 +953,14 @@ function saveRoomFees() {
                 toDate: toDate,
                 amount: garbagePrice,
                 paidStatus: 'unpaid',
-                notes: otherNotes ? `📝 Lưu ý: ${otherNotes}` : '',
+                notes: garbageNotes ? `📝 Lưu ý: ${garbageNotes}` : '',
                 receiptType: isMoveoutReceipt ? 'moveout' : 'room-fees'
             };
             expenses.push(expense);
             newExpenses.push(expense);
         }
         
-        if (internetPrice > 0 || otherNotes) {
+        if (internetPrice > 0 || internetNotes) {
             const expense = {
                 id: generateExpenseId(),
                 tenantId: tenantId,
@@ -963,7 +970,7 @@ function saveRoomFees() {
                 toDate: toDate,
                 amount: internetPrice,
                 paidStatus: 'unpaid',
-                notes: otherNotes ? `📝 Lưu ý: ${otherNotes}` : '',
+                notes: internetNotes ? `📝 Lưu ý: ${internetNotes}` : '',
                 receiptType: isMoveoutReceipt ? 'moveout' : 'room-fees'
             };
             expenses.push(expense);
@@ -1009,8 +1016,11 @@ function saveRoomFees() {
         
         
         
-        // Save all at once
-        saveExpensesToLocalStorage(expenses);
+        for (const item of newExpenses) item.receiptNote = receiptNote;
+        if (!saveExpensesToLocalStorage(expenses)) {
+            alert('Không lưu được phiếu. Vui lòng kiểm tra dung lượng trình duyệt và thử lại.');
+            return;
+        }
         
         // Render and complete
         renderExpensesList(tenantId);
@@ -2176,41 +2186,7 @@ function openTimeGroupEditModal(timeKey, expenses, tenantId) {
         // Tính lại tổng
         calculateTotalRoomFees();
         
-        // Load notes from expenses
-        let electricityNotes = '';
-        let waterNotes = '';
-        let otherNotes = '';
-        
-        expenses.forEach(expense => {
-            if (expense.notes) {
-                const notes = expense.notes;
-                if (expense.category === 'electricity' && notes.includes('📝 Lưu ý:')) {
-                    const noteMatch = notes.match(/📝 Lưu ý: (.+)/);
-                    if (noteMatch) {
-                        electricityNotes = noteMatch[1];
-                    }
-                } else if (expense.category === 'water' && notes.includes('📝 Lưu ý:')) {
-                    const noteMatch = notes.match(/📝 Lưu ý: (.+)/);
-                    if (noteMatch) {
-                        waterNotes = noteMatch[1];
-                    }
-                } else if ((expense.category === 'rent' || expense.category === 'other' || expense.category === 'internet' || expense.category === 'deposit') && notes.includes('📝 Lưu ý:')) {
-                    const noteMatch = notes.match(/📝 Lưu ý: (.+)/);
-                    if (noteMatch) {
-                        otherNotes = noteMatch[1];
-                    }
-                }
-            }
-        });
-        
-        // Fill notes fields
-        const electricityNotesEl = document.getElementById('room-fees-electricity-notes');
-        const waterNotesEl = document.getElementById('room-fees-water-notes');
-        const otherNotesEl = document.getElementById('room-fees-other-notes');
-        
-        if (electricityNotesEl) electricityNotesEl.value = electricityNotes;
-        if (waterNotesEl) waterNotesEl.value = waterNotes;
-        if (otherNotesEl) otherNotesEl.value = otherNotes;
+        fillFeeNotes(expenses);
         
         // Đánh dấu là đang sửa time group
         if (!window.timeGroupEditData) {
@@ -2333,31 +2309,7 @@ function openTimeGroupCopyModal(timeKey, expenses, tenantId) {
             }
         });
         
-        // Fill notes (giữ nguyên để người dùng chỉnh)
-        let electricityNotes = '';
-        let waterNotes = '';
-        let otherNotes = '';
-        expenses.forEach(expense => {
-            if (expense.notes) {
-                const notes = expense.notes;
-                if (expense.category === 'electricity' && notes.includes('📝 Lưu ý:')) {
-                    const noteMatch = notes.match(/📝 Lưu ý: (.+)/);
-                    if (noteMatch) electricityNotes = noteMatch[1];
-                } else if (expense.category === 'water' && notes.includes('📝 Lưu ý:')) {
-                    const noteMatch = notes.match(/📝 Lưu ý: (.+)/);
-                    if (noteMatch) waterNotes = noteMatch[1];
-                } else if ((expense.category === 'rent' || expense.category === 'other' || expense.category === 'internet' || expense.category === 'deposit') && notes.includes('📝 Lưu ý:')) {
-                    const noteMatch = notes.match(/📝 Lưu ý: (.+)/);
-                    if (noteMatch) otherNotes = noteMatch[1];
-                }
-            }
-        });
-        const electricityNotesEl = document.getElementById('room-fees-electricity-notes');
-        const waterNotesEl = document.getElementById('room-fees-water-notes');
-        const otherNotesEl = document.getElementById('room-fees-other-notes');
-        if (electricityNotesEl) electricityNotesEl.value = electricityNotes;
-        if (waterNotesEl) waterNotesEl.value = waterNotes;
-        if (otherNotesEl) otherNotesEl.value = otherNotes;
+        fillFeeNotes(expenses);
         
         // ĐẢM BẢO KHÔNG ở trạng thái edit
         const modal = document.getElementById('room-fees-modal');
@@ -2374,6 +2326,7 @@ function openTimeGroupCopyModal(timeKey, expenses, tenantId) {
                 tenantId: String(tenantId),
                 fromDate,
                 toDate,
+                receiptNote: readFeeNotes(expenses).general,
                 items: expenses.map(e => ({
                     category: e.category,
                     amount: Number(e.amount) || 0,
